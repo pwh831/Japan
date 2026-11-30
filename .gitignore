@@ -27,3 +27,6 @@ node_modules/
 __pycache__/
 tools/fonts/
 studio/fonts/
+
+# 기출 원문(학교 저작물, 시험지에 저작권 표시) — 공개 저장소에는 올리지 않는다
+docs/기출/

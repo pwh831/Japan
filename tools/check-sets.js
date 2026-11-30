@@ -19,7 +19,7 @@ const t = (ok, label) => { ok ? pass++ : fail++; if (!ok || process.env.VERBOSE)
 const CIRC = "①②③④⑤";
 // 2회고사(회화 5·6과) 동사 중 앱 활용표(VERBS)에 없는 것 — 종류는 단어장·교과서 표기 그대로.
 // 활용은 이 종류를 넣어 앱 엔진(conj)이 만든다.
-const EXTRA2 = [["ひく", 1], ["あう", 1], ["とる", 1], ["なる", 1], ["つづく", 1], ["かりる", 2], ["おしえる", 2]]
+const EXTRA2 = [["ひく", 1], ["あう", 1], ["とる", 1], ["なる", 1], ["つづく", 1], ["かりる", 2], ["おしえる", 2], ["おどる", 1]]
   .map(([k, g]) => ({ kana: k, word: k, group: g }));
 const VPOOL = E.VERBS.concat(EXTRA2);
 const POOL = VPOOL.concat(E.ADJS, E.ADJS2);
