@@ -52,8 +52,31 @@ for (const f of fs.readdirSync(path.join(ROOT, "docs", "sets")).filter(f => /^(s
   const qs = d.questions, mc = qs.filter(q => q.choices), sa = qs.filter(q => !q.choices);
   console.log("── " + f + " · " + d.title + " ──");
   const before = fail;
+  // layout:"gichul" — 학교 기출 모양: 선택형 1~21(번호) + 서답형 1~8(sno, 따로 번호), 서답형은 해당 지문 바로 뒤에 놓인다
+  const G = d.layout === "gichul";
+  const lab = q => q.choices ? `${q.no}번` : G ? `서답형${q.sno}` : `${q.no}번`;
 
+  if (G) {
+    t(mc.map(q => q.no).join() === Array.from({ length: mc.length }, (_, i) => i + 1).join(), `선택형 번호 1~${mc.length}`);
+    t(sa.map(q => q.sno).join() === Array.from({ length: sa.length }, (_, i) => i + 1).join(), `서답형 번호 1~${sa.length}`);
+  } else
   t(qs.map(q => q.no).join() === Array.from({ length: qs.length }, (_, i) => i + 1).join(), `문항 번호 1~${qs.length}`);
+  if (G) {
+    t(mc.length === 21 && sa.length === 8, `선택형 ${mc.length} · 서답형 ${sa.length} (기출: 21 + 8)`);
+    t(round1(mc.reduce((a, q) => a + q.pts, 0)) === 50, "선택형 합 " + round1(mc.reduce((a, q) => a + q.pts, 0)));
+    t(round1(sa.reduce((a, q) => a + q.pts, 0)) === 50, "서답형 합 " + round1(sa.reduce((a, q) => a + q.pts, 0)));
+    t(mc.every(q => q.pts >= 2.2 && q.pts <= 3) && sa.every(q => q.pts >= 4 && q.pts <= 11), "배점 범위 — 선택형 2.2~3 · 서답형 4~11 (기출)");
+    // 서답형은 자기 묶음 안에 있어야 한다: 묶음 머리 [a~b, 서답형 k] 가 가리키는 서답형 번호와 맞는지
+    const heads = qs.filter(q => /^\[[\d~, 서답형\-]+\]/.test(q.stem));
+    for (const h of heads) {
+      const m = /서답형\s*(\d+)(?:\s*[~\-]\s*(\d+))?/.exec(h.stem.match(/^\[[^\]]*\]/)[0]);
+      if (!m) continue;
+      const lo = +m[1], hi = +(m[2] || m[1]);
+      const at = qs.indexOf(h);
+      const after = qs.slice(at).filter(x => !x.choices && x.sno >= lo && x.sno <= hi);
+      t(after.length === hi - lo + 1, `묶음 머리 「${h.stem.match(/^\[[^\]]*\]/)[0]}」의 서답형 ${lo}${hi > lo ? "~" + hi : ""} 이 그 뒤에 있다`);
+    }
+  } else
   if (d.drill) {   // 유형 집중 연습(drill-*.json) — 시험 배점 구조는 따지지 않고 합계 100점만 본다
     t(round1(qs.reduce((a, q) => a + q.pts, 0)) === 100, `연습 ${qs.length}문항 · 합 ${round1(qs.reduce((a, q) => a + q.pts, 0))}점`);
   } else {
@@ -95,9 +118,16 @@ for (const f of fs.readdirSync(path.join(ROOT, "docs", "sets")).filter(f => /^(s
   }
 
   for (const q of sa) {
-    const tag = `${q.no}번`;
+    const tag = lab(q);
     t(q.parts.reduce((a, p) => a + p[1], 0) === q.pts, `${tag} 채점 요소 합 ${q.pts}점`);
     if (q.kind === "서술형" && !q.ko) t(!E.hasKanji(q.answer), `${tag} 모범 답안은 가나로`);   // ko: 해석·이유처럼 우리말로 답하는 문항
+    for (const c of q.conjs || []) {   // 한 문항에 동사 여러 개 (종류 + 활용형)
+      const v = find(c.base), exp = v && conjX(v, c.form);
+      t(!!v && E.norm(exp) === E.norm(c.shown), `${tag} ${c.base} ${c.form} = ${exp}`);
+      t(!!v && v.group === c.group, `${tag} ${c.base} ${c.group}류 (엔진 ${v && v.group}류)`);
+      t(q.answer.includes(c.shown) && q.answer.includes(c.base) && q.answer.includes(c.group + "류"), `${tag} 모범 답안에 ${c.base} ${c.group}류 · ${c.shown}`);
+      t(E.judge(c.shown, { kana: exp, word: exp }).code === "ok", `${tag} 앱 채점으로 ${c.shown} 정답`);
+    }
     if (q.conj) {
       const v = find(q.conj.base), exp = v && conjX(v, q.conj.form);
       t(!!v && E.norm(exp) === E.norm(q.conj.shown), `${tag} ${q.conj.base} ${q.conj.form} = ${exp}`);
@@ -130,10 +160,10 @@ for (const f of fs.readdirSync(path.join(ROOT, "docs", "sets")).filter(f => /^(s
   const isContent = q => /내용/.test(q.tag) || /내용과\s*일치/.test(q.stem);
   for (const q of qs.filter(isContent)) {
     const own = (q.box || "").split("\n").length >= 3;
-    const prev = qs.slice(0, q.no - 1).reverse().find(x => (x.box || "").split("\n").length >= 3);
+    const prev = qs.slice(0, qs.indexOf(q)).reverse().find(x => (x.box || "").split("\n").length >= 3);
     const grp = prev && /^\[(\d+)~(\d+)/.exec(prev.stem);
     const shared = /^위 (대화|글)/.test(q.stem) && grp && q.no >= +grp[1] && q.no <= +grp[2];
-    t(own || shared, `${q.no}번 내용 문항에 본문이 있다${own ? "" : shared ? ` (${grp[1]}~${grp[2]}번 묶음)` : ""}`);
+    t(own || shared, `${lab(q)} 내용 문항에 본문이 있다${own ? "" : shared ? ` (${grp[1]}~${grp[2]}번 묶음)` : ""}`);
   }
   // 본문(<보기>)이 다른 문항의 답을 그대로 보여 주면 안 된다 — 그 자리는 빈칸 (A)·㉠ 으로 비운다
   const flat = s => E.norm(E.toHira(String(s || "").replace(/\[\[|\]\]/g, ""))).replace(/[、。!?…・,.\s]/g, "");
@@ -144,8 +174,8 @@ for (const f of fs.readdirSync(path.join(ROOT, "docs", "sets")).filter(f => /^(s
       if (key.length < 4 || /[㉠㉡]/.test(a)) continue;
       // 서답형 답은 다른 문항의 선지에도 보이면 안 된다(쓰는 문제가 베끼는 문제가 된다)
       const seen = x => flat(x.box).includes(key) || (!q.choices && (x.choices || []).some(c => flat(c).includes(key)));
-      const leak = qs.filter(x => x.no !== q.no && seen(x)).map(x => x.no);
-      t(!leak.length, `${q.no}번 답 「${a}」가 다른 문항 <보기>에 드러나지 않는다${leak.length ? " — " + leak.join(",") + "번" : ""}`);
+      const leak = qs.filter(x => x !== q && seen(x)).map(lab);
+      t(!leak.length, `${lab(q)} 답 「${a}」가 다른 문항 <보기>에 드러나지 않는다${leak.length ? " — " + leak.join(",") : ""}`);
     }
   }
   console.log(fail === before ? "  모두 통과" : `  ${fail - before}건 실패`);

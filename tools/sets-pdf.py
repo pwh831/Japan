@@ -75,11 +75,14 @@ def end_page(c, doc):
     if doc.sink is not None:
         footans.paint(c, doc.sink, doc.page, M, M + 3 * mm + doc.band - 1 * mm, BODY, S["fans"])
 
+def label(q):
+    return "%d번" % q["no"] if "choices" in q or "sno" not in q else "서답형%d" % q["sno"]
+
 def foot_answer(q):
     if "choices" in q:
         return '<font name="KOB">%d번 %s</font>&nbsp; %s' % (q["no"], CIRC[q["answer"] - 1], mix(q["exp"]))
     parts = " · ".join("%s %s" % (p[0], pts(p[1])) for p in q["parts"])
-    return '<font name="KOB">%d번</font>&nbsp; %s<br/>%s' % (q["no"], mix(q["answer"], bold=True),
+    return '<font name="KOB">%s</font>&nbsp; %s<br/>%s' % (label(q), mix(q["answer"], bold=True),
                                                          mix("채점: " + parts + (" — " + q["exp"] if q.get("exp") else "")))
 
 def boxed(text):
@@ -94,10 +97,14 @@ def pts(p):
     return ("%.1f" % p).rstrip("0").rstrip(".")
 
 def question(q, sink=None):
-    b = [Paragraph(mix(q["tag"]), S["tag"]),
-         Paragraph('<font name="KOB">%d.</font> %s <font color="#8A918D">[%s점]</font>'
-                   % (q["no"], mix(q["stem"]), pts(q["pts"])) if "choices" in q else
-                   '<font name="KOB">%d.</font> %s' % (q["no"], mix(q["stem"])), S["stem"])]
+    gi = "sno" in q       # layout:"gichul" 서답형 — 서답형n.(단답형|서술형) ... [n점]
+    if "choices" in q:
+        head = '<font name="KOB">%d.</font> %s <font color="#8A918D">[%s점]</font>' % (q["no"], mix(q["stem"]), pts(q["pts"]))
+    elif gi:
+        head = '<font name="KOB">서답형%d.(%s)</font> %s <font color="#8A918D">[%s점]</font>' % (q["sno"], q["kind"], mix(q["stem"]), pts(q["pts"]))
+    else:
+        head = '<font name="KOB">%d.</font> %s' % (q["no"], mix(q["stem"]))
+    b = [Paragraph(mix(q["tag"]), S["tag"]), Paragraph(head, S["stem"])]
     if q.get("box"): b += [Spacer(1, 2 * mm), boxed(q["box"])]
     if "choices" in q:
         b.append(Spacer(1, 1.5 * mm))
@@ -105,7 +112,7 @@ def question(q, sink=None):
             b.append(Paragraph('<font name="KO">%s</font>&nbsp; %s' % (CIRC[i], mix(c)), ParagraphStyle(
                 "c", parent=S["ch"], leftIndent=10 * mm, firstLineIndent=-5 * mm)))
     else:
-        n = 1 if q["kind"] == "단답형" else 2
+        n = q.get("lines") or (1 if q["kind"] == "단답형" else 2)
         rows = [[""] for _ in range(n)]
         t = Table(rows, colWidths=[BODY - 8 * mm], rowHeights=[11 * mm] * n)
         t.setStyle(TableStyle([("LINEBELOW", (0, 0), (-1, -1), 0.6, LINE)]))
@@ -163,9 +170,16 @@ def build(src, out):
         name.setStyle(TableStyle([("LINEBELOW", (1, 0), (1, 0), 0.6, LINE), ("LINEBELOW", (3, 0), (3, 0), 0.6, LINE),
                                   ("LINEBELOW", (5, 0), (5, 0), 0.6, LINE)]))
         nmc = sum(1 for q in d["questions"] if "choices" in q)
+        gich = d.get("layout") == "gichul"
         head1 = "Ⅰ. 선택형 (1~%d번%s)" % (nmc, "" if d.get("drill") else ", 50점")
-        story += [name, Spacer(1, 6 * mm), Paragraph(mix(head1, bold=True), S["sec"]), Spacer(1, 3 * mm)]
+        story += [name, Spacer(1, 6 * mm)]
+        if gich:      # 기출처럼 구역 머리 없이 한 줄 안내 뒤 바로 문항 (선택형 1~n, 서답형은 지문 뒤)
+            story += [Paragraph(mix("전체: 선택형 %d문항(50점) · 서답형 %d문항(50점) / 총점 100점 — 서답형은 해당 지문 바로 뒤에 있습니다." % (nmc, len(d["questions"]) - nmc), bold=True), S["sec"]), Spacer(1, 3 * mm)]
+        else:
+            story += [Paragraph(mix(head1, bold=True), S["sec"]), Spacer(1, 3 * mm)]
         for q in d["questions"]:
+            if gich:
+                story.append(question(q, sink)); continue
             if d.get("drill") and q["no"] == nmc + 1:
                 story += [Spacer(1, 2 * mm), Paragraph(mix("Ⅱ. 서답형 (%d~%d번)" % (nmc + 1, len(d["questions"])), bold=True), S["sec"]), Spacer(1, 3 * mm)]
             if not d.get("drill") and q["no"] == 22:
