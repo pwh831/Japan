@@ -22,7 +22,7 @@ const CIRC = "①②③④⑤";
 const EXTRA2 = [["ひく", 1], ["あう", 1], ["とる", 1], ["なる", 1], ["つづく", 1], ["かりる", 2], ["おしえる", 2], ["おどる", 1]]
   .map(([k, g]) => ({ kana: k, word: k, group: g }));
 const VPOOL = E.VERBS.concat(EXTRA2);
-const POOL = VPOOL.concat(E.ADJS, E.ADJS2);
+const POOL = VPOOL.concat(E.ADJS2, E.ADJS);   // 같은 낱말이 둘이면 2회고사(ADJS2) 활용이 먼저
 const find = base => POOL.find(v => E.norm(v.kana) === E.norm(base));
 // 앱 엔진에 없는 형(6과)은 엔진이 만든 형에서 교과서 규칙대로 잇는다.
 //  ta : た형은 て형과 같은 모양(100쪽) — 엔진의 て형에서 て→た, で→だ
