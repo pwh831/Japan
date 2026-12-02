@@ -15,7 +15,7 @@ from reportlab.lib import colors
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer, Table,
-                                TableStyle, KeepTogether, PageBreak)
+                                TableStyle, KeepTogether, PageBreak, CondPageBreak)
 from reportlab.lib.styles import ParagraphStyle
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -181,7 +181,7 @@ def build(src, out):
             if gich:
                 story.append(question(q, sink)); continue
             if d.get("drill") and q["no"] == nmc + 1:
-                story += [Spacer(1, 2 * mm), Paragraph(mix("Ⅱ. 서답형 (%d~%d번)" % (nmc + 1, len(d["questions"])), bold=True), S["sec"]), Spacer(1, 3 * mm)]
+                story += [CondPageBreak(75 * mm), Spacer(1, 2 * mm), Paragraph(mix("Ⅱ. 서답형 (%d~%d번)" % (nmc + 1, len(d["questions"])), bold=True), S["sec"]), Spacer(1, 3 * mm)]
             if not d.get("drill") and q["no"] == 22:
                 story += [Spacer(1, 2 * mm), Paragraph(mix("Ⅱ. 서답형 (22~30번, 50점) — 단답형 22~26번 20점 · 서술형 27~30번 30점", bold=True), S["sec"]),
                           Paragraph(mix("부분 점수가 있습니다. 아는 어휘·조사는 최대한 쓰세요. 서술형은 교과서 본문 표현으로 씁니다."), S["meta"]),
@@ -216,4 +216,5 @@ if __name__ == "__main__":
         if f == "drill-te2.json": build(os.path.join(d, f), os.path.join(d, "음편-て형-10문항-2회.pdf"))
         if f == "drill-weak.json": build(os.path.join(d, f), os.path.join(ROOT, "docs", "study", "4-자주틀리는유형-보충10문항.pdf"))
         if f == "drill-mywords.json": build(os.path.join(d, f), os.path.join(d, "내-약한단어-20문항.pdf"))
+        if f == "drill-weak2.json": build(os.path.join(d, f), os.path.join(d, "약점-보완-세트.pdf"))
         if f == "drill-ppt.json": build(os.path.join(d, f), os.path.join(d, "PPT-집중-20문항.pdf"))
