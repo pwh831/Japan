@@ -246,6 +246,9 @@ docs/study/weak-words.json             직접 고른 약한 단어 51개(노트�
 docs/study/9-2회고사-핵심요약노트.pdf   2회고사 핵심요약노트 8쪽: 활용 공식·동사표·문형 15·형용사·헷갈리는 짝 28·한자 30·양방향 어휘·직전 1분 — 초록 칸 가리고 □□□ 회독 (python3 tools/note-pdf.py)
 docs/sets/drill-mywords.json           ↑ 단어로 만든 철자 고르기·쓰기 20문항 (내-약한단어-20문항.pdf · 출제실 drill-mywords)
 docs/sets/drill-weak2.json             약점 보완 세트 18문항(선택형 8 + 서답형 10, 쓰기 집중) → 약점-보완-세트.pdf
+docs/sets/drill-weak3.json             약점 보완 세트 2회 18문항(같은 틀, 다른 문제) → 약점-보완-세트-2회.pdf
+docs/sets/drill-weak4.json             약점 보완 세트 3회 18문항(같은 틀, 다른 문제) → 약점-보완-세트-3회.pdf
+docs/sets/drill-weak5.json             약점 보완 세트 4회 18문항(같은 틀, 다른 문제) → 약점-보완-세트-4회.pdf
 docs/study/최종복습-통합본.pdf          위 자료와 지금까지의 PDF 전부를 복습 순서로 한 파일에 (책갈피 포함)
 ```
 

@@ -217,4 +217,7 @@ if __name__ == "__main__":
         if f == "drill-weak.json": build(os.path.join(d, f), os.path.join(ROOT, "docs", "study", "4-자주틀리는유형-보충10문항.pdf"))
         if f == "drill-mywords.json": build(os.path.join(d, f), os.path.join(d, "내-약한단어-20문항.pdf"))
         if f == "drill-weak2.json": build(os.path.join(d, f), os.path.join(d, "약점-보완-세트.pdf"))
+        if f == "drill-weak3.json": build(os.path.join(d, f), os.path.join(d, "약점-보완-세트-2회.pdf"))
+        if f == "drill-weak4.json": build(os.path.join(d, f), os.path.join(d, "약점-보완-세트-3회.pdf"))
+        if f == "drill-weak5.json": build(os.path.join(d, f), os.path.join(d, "약점-보완-세트-4회.pdf"))
         if f == "drill-ppt.json": build(os.path.join(d, f), os.path.join(d, "PPT-집중-20문항.pdf"))
